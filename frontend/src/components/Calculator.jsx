@@ -83,13 +83,15 @@ export default function Calculator({ onSecretPinTrigger }) {
 
     if (pendingOp === null && storedValue === null && !resetNext && /^\d{4}$/.test(raw)) {
       const digest = await computeSHA256(`${PIN_SALT}${raw}`);
-      if (digest === DURESS_PIN_HASH) {
+      const activeDuressHash = localStorage.getItem('khusela_custom_duress_pin_hash') || DURESS_PIN_HASH;
+      const activeVaultHash = localStorage.getItem('khusela_custom_vault_pin_hash') || VAULT_PIN_HASH;
+      if (digest === activeDuressHash) {
         onSecretPinTrigger('DURESS_9999');
         setDisplay('160.49');
         setResetNext(true);
         return;
       }
-      if (digest === VAULT_PIN_HASH) {
+      if (digest === activeVaultHash) {
         setDisplay('0');
         onSecretPinTrigger('VAULT_2580', raw);
         return;

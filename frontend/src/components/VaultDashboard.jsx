@@ -90,6 +90,54 @@ export default function VaultDashboard({
   const [sosBusy, setSosBusy] = useState(false);
   const [callAudioPlaying, setCallAudioPlaying] = useState(false);
 
+  const [customVaultPin, setCustomVaultPin] = useState('');
+  const [customDuressPin, setCustomDuressPin] = useState('');
+  const [trustedContactPhone, setTrustedContactPhone] = useState(
+    () => localStorage.getItem('khusela_trusted_contact_phone') || '+27737220854'
+  );
+  const [settingsMsg, setSettingsMsg] = useState('');
+
+  const handleSaveSecuritySettings = async (e) => {
+    e.preventDefault();
+    const PIN_SALT = 'khusela_device_salt_v2::';
+    if (customVaultPin && !/^\d{4}$/.test(customVaultPin)) {
+      setSettingsMsg('Vault PIN must be exactly 4 digits.');
+      return;
+    }
+    if (customDuressPin && !/^\d{4}$/.test(customDuressPin)) {
+      setSettingsMsg('Duress PIN must be exactly 4 digits.');
+      return;
+    }
+    if (customVaultPin && customDuressPin && customVaultPin === customDuressPin) {
+      setSettingsMsg('Vault PIN and Duress PIN must be different.');
+      return;
+    }
+    if (customVaultPin) {
+      const h = await computeSHA256(`${PIN_SALT}${customVaultPin}`);
+      localStorage.setItem('khusela_custom_vault_pin_hash', h);
+    }
+    if (customDuressPin) {
+      const h = await computeSHA256(`${PIN_SALT}${customDuressPin}`);
+      localStorage.setItem('khusela_custom_duress_pin_hash', h);
+    }
+    if (trustedContactPhone.trim()) {
+      localStorage.setItem('khusela_trusted_contact_phone', trustedContactPhone.trim());
+    }
+    setCustomVaultPin('');
+    setCustomDuressPin('');
+    setSettingsMsg('Saved locally on this device (PINs stored as salted SHA-256 hashes).');
+  };
+
+  const handleResetDemoDefaults = () => {
+    localStorage.removeItem('khusela_custom_vault_pin_hash');
+    localStorage.removeItem('khusela_custom_duress_pin_hash');
+    localStorage.removeItem('khusela_trusted_contact_phone');
+    setTrustedContactPhone('+27737220854');
+    setCustomVaultPin('');
+    setCustomDuressPin('');
+    setSettingsMsg('Restored defaults: Vault PIN 2580= | Duress PIN 9999=');
+  };
+
   useEffect(() => {
     fetch('/api/v1/sos/config')
       .then((r) => (r.ok ? r.json() : null))
@@ -939,7 +987,7 @@ export default function VaultDashboard({
                       🔊 Replay Call
                     </button>
                     <a
-                      href="tel:+27737220854"
+                      href={`tel:${trustedContactPhone.replace(/\s+/g, '')}`}
                       className="py-1.5 px-2 rounded-lg bg-amber-950/70 border border-amber-700/60 text-amber-200 text-[10px] font-semibold text-center active:bg-amber-900"
                     >
                       📞 Dial Phone
@@ -958,6 +1006,85 @@ export default function VaultDashboard({
                 </div>
               )}
             </div>
+
+            {/* Personalise Vault PINs & Trusted Contact */}
+            <form
+              onSubmit={handleSaveSecuritySettings}
+              className="p-4 rounded-xl bg-[#161615] border border-neutral-800 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-mono uppercase tracking-wider text-neutral-200">
+                    Vault PINs &amp; Trusted Contact
+                  </h3>
+                  <p className="text-[11px] text-neutral-400 mt-0.5">
+                    Personalise your 4-digit calculator codes (stored as salted SHA-256 hashes).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetDemoDefaults}
+                  className="px-2 py-1 rounded-lg bg-neutral-900 border border-neutral-700 font-mono text-[10px] text-neutral-300 shrink-0"
+                >
+                  Reset Defaults
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[9px] font-mono uppercase text-neutral-400 mb-1">
+                    New Vault PIN (4 digits)
+                  </label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    placeholder="Default: 2580"
+                    value={customVaultPin}
+                    onChange={(e) => setCustomVaultPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    className="w-full px-2.5 py-2 rounded-lg bg-[#0e0e0d] border border-neutral-800 text-xs text-neutral-100 focus:outline-none focus:border-neutral-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9px] font-mono uppercase text-neutral-400 mb-1">
+                    New Duress PIN (4 digits)
+                  </label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    placeholder="Default: 9999"
+                    value={customDuressPin}
+                    onChange={(e) => setCustomDuressPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    className="w-full px-2.5 py-2 rounded-lg bg-[#0e0e0d] border border-neutral-800 text-xs text-neutral-100 focus:outline-none focus:border-neutral-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[9px] font-mono uppercase text-neutral-400 mb-1">
+                  Trusted Contact Phone (for 1-Tap Dial)
+                </label>
+                <input
+                  type="tel"
+                  value={trustedContactPhone}
+                  onChange={(e) => setTrustedContactPhone(e.target.value)}
+                  placeholder="+27..."
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0e0e0d] border border-neutral-800 text-xs text-neutral-100 focus:outline-none focus:border-neutral-500"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-100 font-semibold text-xs transition"
+              >
+                Save Device Security Settings
+              </button>
+
+              {settingsMsg && (
+                <p className="text-[11px] font-mono text-emerald-400">{settingsMsg}</p>
+              )}
+            </form>
           </div>
         )}
         </div>

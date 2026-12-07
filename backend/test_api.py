@@ -180,6 +180,23 @@ def test_voice_proxy_fallback_and_ussd_and_locate():
     assert "Soweto" in ussd_res.json()["triangulated_region"]
 
 
+def test_partner_inquiry_endpoint():
+    res = client.post(
+        "/api/v1/contact/partner-inquiry",
+        json={
+            "name": "Thabo Mokoena",
+            "organisation": "SA CSI Partner",
+            "email": "thabo@example.co.za",
+            "partner_type": "Corporate CSI / Section 18A Sponsor",
+            "message": "We would like to sponsor the live SA carrier SMS/voice gateway.",
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "received"
+    assert body["reference_id"].startswith("INQ-")
+
+
 if __name__ == "__main__":
     test_health_check()
     test_sos_refuses_emergency_numbers()
@@ -189,5 +206,6 @@ if __name__ == "__main__":
     test_legal_structure_and_form06_pdf_generation()
     test_pwa_path_traversal_guard()
     test_voice_proxy_fallback_and_ussd_and_locate()
+    test_partner_inquiry_endpoint()
     print("ALL KHUSELA BACKEND & SECURITY TESTS PASSED!")
 

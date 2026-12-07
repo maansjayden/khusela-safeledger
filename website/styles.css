@@ -681,6 +681,69 @@ details p {
   font-size: 0.94rem;
 }
 
+/* Partner Inquiry Form */
+.inquiry-card {
+  margin-top: 2.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+}
+
+.inquiry-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.field label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 0.78rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--gold);
+  outline: none;
+}
+
+.form-status {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--teal);
+  min-height: 1.25em;
+}
+
+.form-status.error {
+  color: #fca5a5;
+}
+
 /* Creator & Connect */
 .creator-card {
   display: flex;
@@ -756,7 +819,8 @@ details p {
   .stats-grid,
   .grid-3,
   .grid-2,
-  .steps-grid {
+  .steps-grid,
+  .form-row {
     grid-template-columns: 1fr;
   }
 

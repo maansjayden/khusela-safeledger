@@ -458,6 +458,50 @@
               </tbody>
             </table>
           </div>
+
+          <div class="inquiry-card" id="inquiry">
+            <div class="section-tag" style="margin-bottom: 0.35rem;">Direct Partner &amp; Pilot Inquiry</div>
+            <h3 style="margin: 0; font-size: 1.4rem;">Want to Sponsor, Pilot, or Integrate Khusela?</h3>
+            <p style="margin: 0.35rem 0 0; color: var(--text-muted); font-size: 0.94rem;">
+              Leave your details below and Jayden will reach out directly. Zero spam, no survivor data is ever collected here.
+            </p>
+            <form id="partner-form" class="inquiry-form">
+              <div class="form-row">
+                <div class="field">
+                  <label for="inq-name">Your Name</label>
+                  <input id="inq-name" name="name" type="text" required minlength="2" autocomplete="name" placeholder="e.g. Thabo Mokoena" />
+                </div>
+                <div class="field">
+                  <label for="inq-org">Organisation (Optional)</label>
+                  <input id="inq-org" name="organisation" type="text" autocomplete="organization" placeholder="e.g. FNB CSI / TEARS Foundation" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="inq-email">Email Address</label>
+                  <input id="inq-email" name="email" type="email" required autocomplete="email" placeholder="you@organisation.co.za" />
+                </div>
+                <div class="field">
+                  <label for="inq-type">How Would You Like to Partner?</label>
+                  <select id="inq-type" name="partner_type" required>
+                    <option value="Corporate CSI / Section 18A Sponsor">Corporate CSI / Section 18A Sponsor</option>
+                    <option value="GBV Shelter / Legal NGO Pilot">GBV Shelter / Legal NGO Pilot</option>
+                    <option value="Private Security / Control Room">Private Security / Control Room</option>
+                    <option value="Telecom / Zero-Data USSD">Telecom / Zero-Data USSD</option>
+                    <option value="Press / General Inquiry">Press / General Inquiry</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="inq-msg">Message</label>
+                <textarea id="inq-msg" name="message" rows="3" required minlength="5" placeholder="Tell us how you would like to collaborate or test Khusela..."></textarea>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;">
+                <button type="submit" id="inq-submit" class="btn btn-primary">Send Partner Inquiry</button>
+                <p id="inq-status" class="form-status" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </div>
         </div>
       </section>
 
@@ -576,5 +620,42 @@
         </div>
       </div>
     </footer>
+
+    <script>
+      const form = document.getElementById("partner-form");
+      const statusEl = document.getElementById("inq-status");
+      const submitBtn = document.getElementById("inq-submit");
+      if (form) {
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          statusEl.className = "form-status";
+          statusEl.textContent = "Sending inquiry...";
+          submitBtn.disabled = true;
+          const payload = {
+            name: form.name.value.trim(),
+            organisation: form.organisation.value.trim(),
+            email: form.email.value.trim(),
+            partner_type: form.partner_type.value,
+            message: form.message.value.trim(),
+          };
+          try {
+            const res = await fetch("https://khusela.lumesystems.co.za/api/v1/contact/partner-inquiry", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            if (!res.ok) throw new Error("Server error");
+            const data = await res.json();
+            statusEl.textContent = `Received (${data.reference_id}). Thank you! Jayden will respond shortly.`;
+            form.reset();
+          } catch {
+            statusEl.className = "form-status error";
+            statusEl.textContent = "Could not reach the server right now. Please connect directly via LinkedIn below.";
+          } finally {
+            submitBtn.disabled = false;
+          }
+        });
+      }
+    </script>
   </body>
 </html>

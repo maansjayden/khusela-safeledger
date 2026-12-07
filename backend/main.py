@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from routers import sos, evidence, legal
+from routers import sos, evidence, legal, contact
 
 app = FastAPI(
     title="Khusela (SafeLedger) API",
@@ -27,6 +27,7 @@ app.mount("/static", StaticFiles(directory=static_dir), name="static")
 app.include_router(sos.router, prefix="/api/v1/sos", tags=["SOS & Dispatch"])
 app.include_router(evidence.router, prefix="/api/v1/evidence", tags=["Forensic Evidence"])
 app.include_router(legal.router, prefix="/api/v1/legal", tags=["Form 06 Legal Automation"])
+app.include_router(contact.router, prefix="/api/v1/contact", tags=["Partner Inquiries"])
 
  
 @app.get("/api/health")

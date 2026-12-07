@@ -77,6 +77,7 @@ export default function Form06Review({
 
   const [loadingStructure, setLoadingStructure] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const updateField = (key, value) => {
@@ -174,10 +175,11 @@ export default function Form06Review({
     }
   };
 
-  const handleGeneratePdf = async () => {
+  const handleGeneratePdf = async (previewMode = false) => {
     if (!structuredData || !humanConfirmed) return;
     setDownloadingPdf(true);
     setErrorMsg('');
+    setPdfNotice('');
     try {
       const payload = {
         ...structuredData,
@@ -195,15 +197,25 @@ export default function Form06Review({
         body: JSON.stringify(payload),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const pageCount = response.headers.get('X-Form06-Pages') || '13';
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Form06_J480_Protection_Order.pdf';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      if (previewMode) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        setPdfNotice(`Opened ${pageCount}-page Form 06 PDF preview in a new tab (zero server caching).`);
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Form06_J480_Protection_Order.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        setPdfNotice(
+          `Downloaded ${pageCount}-page Form 06 PDF. Safety tip: Delete it from your phone's Downloads folder after printing or emailing it to court.`
+        );
+      }
     } catch {
       setErrorMsg('Could not generate the Form 06 PDF right now. Please try again in a few seconds.');
     } finally {
@@ -592,14 +604,29 @@ export default function Form06Review({
             </span>
           </label>
 
-          <button
-            type="button"
-            onClick={handleGeneratePdf}
-            disabled={downloadingPdf || !humanConfirmed}
-            className="w-full py-3 rounded-xl bg-[#d9532f] active:bg-[#b84222] text-white font-semibold text-xs transition disabled:opacity-30"
-          >
-            {downloadingPdf ? 'Generating PDF...' : 'Download Official Form 06 (J480) PDF'}
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => handleGeneratePdf(true)}
+              disabled={downloadingPdf || !humanConfirmed}
+              className="w-full py-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-100 font-semibold text-xs transition disabled:opacity-30"
+            >
+              {downloadingPdf ? 'Preparing...' : 'Preview 13-Page PDF'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleGeneratePdf(false)}
+              disabled={downloadingPdf || !humanConfirmed}
+              className="w-full py-3 rounded-xl bg-[#d9532f] active:bg-[#b84222] text-white font-semibold text-xs transition disabled:opacity-30"
+            >
+              {downloadingPdf ? 'Generating PDF...' : 'Download Official Form 06 (J480) PDF'}
+            </button>
+          </div>
+          {pdfNotice && (
+            <p className="text-[11px] text-emerald-400 font-mono leading-snug pt-1">
+              {pdfNotice}
+            </p>
+          )}
         </div>
       )}
 
