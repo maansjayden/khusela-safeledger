@@ -194,7 +194,7 @@ export default function Form06Review({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (!response.ok) throw new Error('Backend unreachable');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -205,7 +205,7 @@ export default function Form06Review({
       a.remove();
       URL.revokeObjectURL(url);
     } catch {
-      setErrorMsg('Backend server on port 8000 is not reachable.');
+      setErrorMsg('Could not generate the Form 06 PDF right now. Please try again in a few seconds.');
     } finally {
       setDownloadingPdf(false);
     }

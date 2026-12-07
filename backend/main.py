@@ -35,6 +35,7 @@ async def health_check():
         "service": "Khusela (SafeLedger) Core API",
         "status": "operational",
         "track": "FNB App of the Year 2026 - Safer Communities & GBV Response",
+        "form06_template_ready": bool(legal._find_form06_template()),
     }
 
 

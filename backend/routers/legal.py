@@ -3,6 +3,7 @@ import json
 import logging
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Optional
 from fastapi import APIRouter
 from fastapi.responses import Response
@@ -499,13 +500,25 @@ def _build_page_overlays(data: Form06StructuredData) -> dict:
     return overlays
 
 
+def _find_form06_template() -> Optional[str]:
+    here = Path(__file__).resolve()
+    candidates = [
+        here.parent.parent / "templates" / "dv-Form06-J480.pdf",
+        here.parent.parent.parent / "docs" / "dv-Form06-J480.pdf",
+        Path.cwd() / "templates" / "dv-Form06-J480.pdf",
+        Path.cwd().parent / "docs" / "dv-Form06-J480.pdf",
+        Path("/app/backend/templates/dv-Form06-J480.pdf"),
+        Path("/app/docs/dv-Form06-J480.pdf"),
+    ]
+    for path in candidates:
+        if path.is_file() and path.stat().st_size > 10_000:
+            return str(path)
+    return None
+
+
 @router.post("/generate-form06")
 async def generate_form06_pdf(data: Form06StructuredData):
-    template_path = os.path.join(
-        os.path.dirname(os.path.dirname(__file__)),
-        "templates",
-        "dv-Form06-J480.pdf",
-    )
+    template_path = _find_form06_template()
 
     # Build Final ECTA Section 15 Cryptographic Annexure Page
     overlay_buffer = io.BytesIO()
@@ -576,17 +589,30 @@ async def generate_form06_pdf(data: Form06StructuredData):
 
     writer = PdfWriter()
     annexure_reader = PdfReader(overlay_buffer)
+    template_status = "missing"
 
-    if os.path.exists(template_path):
+    if template_path:
         try:
-            template_reader = PdfReader(template_path)
-            page_overlays = _build_page_overlays(data)
+            template_reader = PdfReader(template_path, strict=False)
+            try:
+                page_overlays = _build_page_overlays(data)
+            except Exception as exc:
+                logger.error(f"Form 06 overlay build failed: {exc}")
+                page_overlays = {}
+
             for i, page in enumerate(template_reader.pages):
+                added_page = writer.add_page(page)
                 if i in page_overlays:
-                    page.merge_page(page_overlays[i])
-                writer.add_page(page)
+                    try:
+                        added_page.merge_page(page_overlays[i])
+                    except Exception as exc:
+                        logger.warning(f"Overlay merge skipped on page {i + 1}: {exc}")
+            template_status = f"ok:{len(template_reader.pages)}"
         except Exception as exc:
-            logger.warning(f"Template overlay fallback: {exc}")
+            logger.error(f"Template load failed ({template_path}): {exc}")
+            template_status = f"error:{type(exc).__name__}"
+    else:
+        logger.error("Official Form 06 template PDF not found in any candidate path.")
 
     for annex_page in annexure_reader.pages:
         writer.add_page(annex_page)
@@ -601,5 +627,7 @@ async def generate_form06_pdf(data: Form06StructuredData):
         headers={
             "Content-Disposition": 'attachment; filename="Form06_J480_Protection_Order.pdf"',
             "Cache-Control": "no-store",
+            "X-Form06-Pages": str(len(writer.pages)),
+            "X-Form06-Template-Status": template_status,
         },
     )

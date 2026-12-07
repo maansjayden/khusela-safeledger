@@ -14,8 +14,10 @@ COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY backend/ backend/
 COPY docs/dv-Form06-J480.pdf docs/dv-Form06-J480.pdf
+COPY docs/dv-Form06-J480.pdf backend/templates/dv-Form06-J480.pdf
 COPY --from=frontend /app/frontend/dist frontend/dist
 WORKDIR /app/backend
+RUN python -c "from pypdf import PdfReader; r = PdfReader('templates/dv-Form06-J480.pdf', strict=False); assert len(r.pages) == 12, f'Expected 12 pages, got {len(r.pages)}'"
 EXPOSE 8000
 # $PORT is provided by Render/Railway/Cloud Run; falls back to 8000 locally
 CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]
