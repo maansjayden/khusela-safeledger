@@ -576,11 +576,17 @@
             <div class="creator-links">
               <a
                 class="btn btn-primary"
+                href="mailto:maansjayden56@gmail.com?subject=Khusela%20Partnership%20%2F%20Pilot%20Inquiry"
+              >
+                Email Jayden
+              </a>
+              <a
+                class="btn btn-secondary"
                 href="https://www.linkedin.com/in/jaydenmaans"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Connect on LinkedIn
+                LinkedIn
               </a>
               <a
                 class="btn btn-secondary"
@@ -588,7 +594,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View Portfolio
+                Portfolio
               </a>
               <a
                 class="btn btn-teal"
@@ -596,7 +602,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                GitHub Repository
+                GitHub
               </a>
             </div>
           </div>
@@ -648,18 +654,48 @@
             message: form.message.value.trim(),
           };
           try {
-            const res = await fetch("https://khusela.lumesystems.co.za/api/v1/contact/partner-inquiry", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            });
-            if (!res.ok) throw new Error("Server error");
-            const data = await res.json();
-            statusEl.textContent = `Received (${data.reference_id}). Thank you! Jayden will respond shortly.`;
+            const [emailRes, apiRes] = await Promise.allSettled([
+              fetch("https://formsubmit.co/ajax/maansjayden56@gmail.com", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Accept: "application/json",
+                },
+                body: JSON.stringify({
+                  _subject: `Khusela Partner Inquiry: ${payload.partner_type}`,
+                  _replyto: payload.email,
+                  _template: "table",
+                  _captcha: "false",
+                  name: payload.name,
+                  organisation: payload.organisation || "Not specified",
+                  email: payload.email,
+                  partner_type: payload.partner_type,
+                  message: payload.message,
+                }),
+              }),
+              fetch("https://khusela.lumesystems.co.za/api/v1/contact/partner-inquiry", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+              }),
+            ]);
+
+            const emailOk = emailRes.status === "fulfilled" && emailRes.value.ok;
+            const apiOk = apiRes.status === "fulfilled" && apiRes.value.ok;
+            if (!emailOk && !apiOk) throw new Error("Delivery failed");
+
+            let ref = "";
+            if (apiOk) {
+              try {
+                const data = await apiRes.value.json();
+                if (data.reference_id) ref = ` (${data.reference_id})`;
+              } catch {}
+            }
+            statusEl.textContent = `Inquiry sent${ref}. Thank you! Jayden will reply via email shortly.`;
             form.reset();
           } catch {
             statusEl.className = "form-status error";
-            statusEl.textContent = "Could not reach the server right now. Please connect directly via LinkedIn below.";
+            statusEl.textContent = "Could not send right now. Please email maansjayden56@gmail.com directly.";
           } finally {
             submitBtn.disabled = false;
           }
